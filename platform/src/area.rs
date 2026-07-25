@@ -180,8 +180,13 @@ impl Area {
                     error!("get_rect called on instance_count ==0 area pointer, use mark/sweep correctly!");
                     return Rect::default();
                 }
-                let draw_list = &cx.draw_lists[inst.draw_list_id];
+                let Some(draw_list) = cx.draw_lists.checked_index(inst.draw_list_id) else {
+                    return Rect::default();
+                };
                 if draw_list.redraw_id != inst.redraw_id {
+                    return Rect::default();
+                }
+                if inst.draw_item_id >= draw_list.draw_items.len() {
                     return Rect::default();
                 }
                 let draw_item = &draw_list.draw_items[inst.draw_item_id];
@@ -240,8 +245,12 @@ impl Area {
             }
             Area::Rect(ra) => {
                 // we need to clip this drawlist too
-                let draw_list = &cx.draw_lists[ra.draw_list_id];
-                let rect_area = &draw_list.rect_areas[ra.rect_id];
+                let Some(draw_list) = cx.draw_lists.checked_index(ra.draw_list_id) else {
+                    return Rect::default();
+                };
+                let Some(rect_area) = draw_list.rect_areas.get(ra.rect_id) else {
+                    return Rect::default();
+                };
                 if draw_list.draw_list_has_clip {
                     let p3 = dvec2(
                         draw_list.draw_list_uniforms.view_clip.x as f64,
